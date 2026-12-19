@@ -38,5 +38,6 @@ Mientras convierte, la tarjeta está ocupada: no juegues ni uses otros programas
 ## Desinstalar
 Dentro de Ubuntu: `rm -rf ~/audiolibros` libera todo lo de este programa. (Borrar la carpeta no reduce el disco virtual de Windows al instante; es normal.)
 
-## Licencias de las voces
-Uso **personal**, no comercial: Fish Speech 1.5 (CC-BY-NC-SA 4.0) y AllTalk/XTTS (licencia Coqui CPML) lo prohíben. Qwen3-TTS, Kokoro y VoxCPM2 son Apache-2.0; Supertonic 3 es OpenRAIL-M.
+## Licencias
+El **código de este repositorio** es MIT (ver `LICENSE`). **La licencia MIT cubre solo este código**, no los modelos de voz: el instalador los descarga de sus fuentes originales y cada uno tiene la suya.
+Uso **personal**, no comercial: Fish Speech 1.5 (CC-BY-NC-SA 4.0) y AllTalk/XTTS (licencia Coqui CPML) lo prohíben. Qwen3-TTS, Kokoro y VoxCPM2 son Apache-2.0; Supertonic 3 es OpenRAIL-M; StyleTTS2, según su repositorio.
