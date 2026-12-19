@@ -1,0 +1,35 @@
+default_lang: es
+supported_langs:
+  - es
+  - en
+chunk:
+  max_chars: 300          # trozos de unas 2-3 frases; los motores dan mejor voz con trozos cortos
+ocr:
+  enabled: true
+  min_chars_per_page: 40
+  min_total_chars: 400
+pauses:                   # segundos de silencio detrás de cada trozo
+  sentence: 0.25          # entre trozos del mismo párrafo
+  paragraph: 0.70
+  heading: 1.00           # tras el título de capítulo
+  chapter: 2.00           # al final de cada capítulo
+audio:
+  sample_rate: 24000
+  target_lufs: -18        # sonoridad de todo el libro (audiolibro en móvil)
+  mp3_bitrate: 128k
+  m4b_bitrate: 64k
+engine:
+  default: kokoro
+# Cada motor corre en su propio entorno Python (torch distintos): python = intérprete de ese entorno.
+engines:
+  kokoro:        {python: @ROOT@/venvs/kokoro/bin/python,  voices: {es: ef_dora, en: af_heart}, speed: 0.95}
+  supertonic:    {python: @ROOT@/venvs/supertonic/bin/python, model_dir: @ROOT@/models/supertonic-3, voices: {es: F1, en: F1}}
+  qwen3-custom17: {python: @ROOT@/venvs/qwen3/bin/python, mode: custom, model: @ROOT@/models/Qwen3-TTS-12Hz-1.7B-CustomVoice, voices: {es: serena, en: serena}}
+  qwen3-custom06: {python: @ROOT@/venvs/qwen3/bin/python, mode: custom, model: @ROOT@/models/Qwen3-TTS-12Hz-0.6B-CustomVoice, voices: {es: aiden, en: aiden}}
+  qwen3-design17: {python: @ROOT@/venvs/qwen3/bin/python, mode: design, model: @ROOT@/models/Qwen3-TTS-12Hz-1.7B-VoiceDesign,
+                   instruct: {es: "Voz femenina cálida y serena, ritmo pausado, tono de narradora de audiolibros.", en: "Warm, calm female voice, slow pace, audiobook narrator tone."}}
+  voxcpm2:       {python: @ROOT@/venvs/voxcpm/bin/python, model: @ROOT@/models/VoxCPM2}
+  fish15:        {python: @ROOT@/venvs/fish15/bin/python, app_dir: @ROOT@/fish-speech, checkpoint: @ROOT@/models/fish-speech-1_5, seed: 7}
+  styletts2:     {python: @ROOT@/venvs/styletts2/bin/python, voices: {en: default}}
+  # AllTalk: si su contenedor no está arrancado, el trabajador lo arranca (docker run con /dev/nvidia*, sin nvidia-container-toolkit) y lo para al terminar.
+  alltalk:       {python: @ROOT@/venvs/qwen3/bin/python, base_url: "http://127.0.0.1:7851", image: "erew123/alltalk_tts@sha256:d73653428fa6efc71ec36846fb19a62e446dfac09af727327ca47372162b4082", docker_gpus: true, app_dir: @ROOT@/alltalk, voices: {es: female_01.wav, en: female_01.wav}}

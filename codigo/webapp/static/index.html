@@ -1,0 +1,57 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Audiolibros</title>
+<style>
+body{font:16px system-ui;margin:0 auto;max-width:720px;padding:1rem;color:#222}
+h1{font-size:1.3rem}form,.job{border:1px solid #ddd;border-radius:10px;padding:.8rem;margin:.8rem 0}
+label{display:block;margin:.5rem 0 .15rem;font-size:.9rem;color:#555}
+input,select,button{font:inherit;width:100%;box-sizing:border-box;padding:.5rem;border-radius:8px;border:1px solid #bbb}
+button{background:#1a5fd0;color:#fff;border:0;margin-top:.8rem}button.s{background:#eee;color:#333;width:auto;padding:.3rem .7rem;margin:0 .3rem 0 0}
+.bar{height:8px;background:#eee;border-radius:4px;overflow:hidden;margin:.4rem 0}.bar i{display:block;height:100%;background:#1a5fd0}
+small{color:#666}.ch{display:block;margin:.4rem 0;font-size:.92rem}.ch input{width:auto;margin-right:.4rem}.err{color:#b00020}a{color:#1a5fd0;margin-right:.8rem;display:inline-block;padding:.2rem 0}
+</style>
+<h1>Audiolibros</h1><small id="me"></small>
+<form id="f">
+<label>1. Idioma del libro</label><select name="lang" id="lang" required><option value="">Elige el idioma…</option><option value="es">Español</option><option value="en">Inglés</option></select>
+<label>2. Voz y motor</label><select name="engine" id="engine" required disabled><option value="">Primero elige el idioma</option></select>
+<label>3. Libro (EPUB, PDF o TXT)</label><input type="file" name="file" accept=".epub,.pdf,.txt" required>
+<label>Formato</label><select name="fmt"><option value="both">m4b con capítulos y mp3 por capítulo</option><option value="m4b">solo m4b</option><option value="mp3">solo mp3</option></select>
+<button>Subir y leer capítulos</button><div id="msg" class="err"></div>
+</form>
+<div id="jobs"></div>
+<script>
+let cfg;const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(u,o){const r=await fetch(u,o);if(!r.ok){let t=r.statusText;try{t=(await r.json()).detail||t}catch{}throw new Error(t)}return r.json()}
+function engines(){const e=$('#engine'),l=$('#lang').value,list=cfg.engines[l]||[];
+ e.disabled=!list.length;e.innerHTML=list.length?list.map(x=>`<option value="${x.id}">${esc(x.name)} — ${x.speed}</option>`).join(''):'<option value="">Primero elige el idioma</option>'}
+async function init(){cfg=await api('/api/config');$('#me').textContent=cfg.user;$('#lang').onchange=engines;load();setInterval(load,4000)}
+$('#f').onsubmit=async e=>{e.preventDefault();$('#msg').textContent='';const b=$('#f button');b.disabled=true;
+ try{await api('/api/jobs',{method:'POST',body:new FormData($('#f'))});$('#f').reset();engines();sig='';load()}catch(x){$('#msg').textContent=x.message}b.disabled=false};
+const sel={};let sig='';
+const dur=sec=>sec<90?sec+' s':sec<5400?Math.round(sec/60)+' min':(sec/3600).toFixed(1)+' h';
+async function del(id){if(confirm('¿Borrar?')){await api('/api/jobs/'+id,{method:'DELETE'});sig='';load()}}
+function tog(id,c,on){on?sel[id].add(c):sel[id].delete(c);sum(id)}
+function all(id,on){const j=jobs.find(x=>x.id===id);sel[id]=new Set(on?j.chapters.map(c=>c.id):[]);
+ document.querySelectorAll(`[data-j="${id}"]`).forEach(b=>b.checked=on);sum(id)}
+let jobs=[];
+function sum(id){const j=jobs.find(x=>x.id===id),cs=j.chapters.filter(c=>sel[id].has(c.id));
+ const a=cs.reduce((t,c)=>t+c.audio_s,0),w=cs.reduce((t,c)=>t+c.work_s,0);
+ document.getElementById('sum-'+id).textContent=cs.length?`${cs.length} capítulos · ≈ ${dur(a)} de audio · ≈ ${dur(w)} de proceso`:'Elige al menos un capítulo';
+ document.getElementById('go-'+id).disabled=!cs.length}
+async function go(id){try{await api(`/api/jobs/${id}/start`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chapters:[...sel[id]]})});sig='';load()}catch(x){alert(x.message)}}
+function card(j){
+ const active=['preparing','queued','running'].includes(j.status);
+ let h=`<div class="job"><b>${esc(j.title)}</b> <small>${esc(j.filename)} · ${j.engine}${j.owner?' · '+esc(j.owner):''}</small>
+ <div>${esc(j.stage)}${j.status==='failed'?': <span class=err>'+esc(j.error||'')+'</span>':''}</div>`;
+ if(j.status==='ready'){if(!sel[j.id])sel[j.id]=new Set(j.chapters.map(c=>c.id));
+  h+=`<label class=ch><input type=checkbox checked onchange="all('${j.id}',this.checked)"> <b>Todos los capítulos (${j.chapters.length})</b></label>`+
+   j.chapters.map(c=>`<label class=ch><input type=checkbox data-j="${j.id}" ${sel[j.id].has(c.id)?'checked':''} onchange="tog('${j.id}','${c.id}',this.checked)"> ${esc(c.title)}
+   <small>${c.chars.toLocaleString('es')} car. · ≈ ${dur(c.audio_s)} de audio · ≈ ${dur(c.work_s)} de proceso</small></label>`).join('')+
+   `<div id="sum-${j.id}"><small></small></div><button id="go-${j.id}" onclick="go('${j.id}')">Convertir los elegidos</button>`}
+ else if(j.status==='running'||j.status==='queued')h+=`<div class=bar><i style="width:${j.percent}%"></i></div><small>${j.percent}%${j.selected?' · '+j.selected.length+' capítulos':''}</small> `;
+ h+=j.files.map(f=>`<a href="/api/jobs/${j.id}/file/${encodeURIComponent(f)}">${esc(f)}</a>`).join('');
+ return h+`<div><button class="s" onclick="del('${j.id}')">${active||j.status==='ready'?'Cancelar':'Borrar'}</button></div></div>`}
+async function load(){jobs=await api('/api/jobs');const s=JSON.stringify(jobs.map(j=>[j.id,j.status,j.stage,j.percent,j.files.length]));if(s===sig)return;sig=s;
+ $('#jobs').innerHTML=jobs.map(card).join('')||'<small>Aún no hay libros.</small>';jobs.filter(j=>j.status==='ready').forEach(j=>sum(j.id))}
+init().catch(e=>$('#me').textContent=e.message)
+</script>

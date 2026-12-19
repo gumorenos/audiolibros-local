@@ -1,0 +1,13 @@
+diff --git a/fish_speech/inference_engine/reference_loader.py b/fish_speech/inference_engine/reference_loader.py
+index f8a0b25..cc5a43f 100644
+--- a/fish_speech/inference_engine/reference_loader.py
++++ b/fish_speech/inference_engine/reference_loader.py
+@@ -32,7 +32,7 @@ class ReferenceLoader:
+         self.encode_reference: Callable
+ 
+         # Define the torchaudio backend
+-        backends = torchaudio.list_audio_backends()
++        backends = torchaudio.list_audio_backends() if hasattr(torchaudio, "list_audio_backends") else ["soundfile"]
+         if "ffmpeg" in backends:
+             self.backend = "ffmpeg"
+         else:

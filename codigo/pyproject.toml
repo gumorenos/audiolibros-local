@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "audiobook-mvp"
+version = "0.1.0"
+description = "CLI MVP for audiobook preparation pipeline"
+requires-python = ">=3.11"
+dependencies = [
+  "beautifulsoup4>=4.12",
+  "ebooklib>=0.18",
+  "num2words>=0.5.13",
+  "pymupdf>=1.24",
+  "pydantic>=2.7",
+  "pyyaml>=6.0",
+  "tqdm>=4.66"
+]
+
+[project.scripts]
+audiobook-mvp = "audiobook_mvp.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
